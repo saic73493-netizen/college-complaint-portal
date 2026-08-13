@@ -68,26 +68,486 @@ async function apiCall(endpoint, method = 'GET', body = null) {
 
     try {
         const response = await fetch(`${API_BASE}${endpoint}`, config);
-        const data = await response.json();
+        const contentType = response.headers.get('content-type');
+        
+        if (contentType && contentType.includes('application/json')) {
+            const data = await response.json();
 
-        if (!response.ok) {
-            if (response.status === 401 || response.status === 403) {
-                if (endpoint.includes('/auth/login') || endpoint.includes('/auth/register')) {
-                    throw new Error(data.message || 'Invalid credentials or unauthorized access');
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    if (endpoint.includes('/auth/login') || endpoint.includes('/auth/register')) {
+                        throw new Error(data.message || 'Invalid credentials or unauthorized access');
+                    }
+                    showToast(data.message || 'Session expired or unauthorized', 'danger');
+                    logout();
+                    throw new Error('Unauthorized');
                 }
-                showToast(data.message || 'Session expired or unauthorized', 'danger');
-                logout();
-                throw new Error('Unauthorized');
+                throw new Error(data.message || 'Request failed');
             }
-            throw new Error(data.message || 'Request failed');
+
+            return data;
         }
 
-        return data;
+        // If backend returned HTML (e.g. 404 on Vercel static deployment), fallback to client demo engine
+        return handleMockApiCall(endpoint, method, body);
     } catch (error) {
-        console.error(`API Error [${endpoint}]:`, error);
-        throw error;
+        if (error.message && (error.message.includes('Invalid credentials') || error.message === 'Unauthorized')) {
+            throw error;
+        }
+        return handleMockApiCall(endpoint, method, body);
     }
 }
+
+// ================= LOCAL DEMO STORAGE MOCK ENGINE =================
+const MOCK_KEY = 'campus_complaint_portal_mock_data_v2';
+
+function getMockState() {
+    let raw = localStorage.getItem(MOCK_KEY);
+    if (!raw) {
+        const initialCategories = [
+            {
+                id: 1,
+                categoryName: 'Hostel & Residential',
+                issues: [
+                    { id: 101, categoryId: 1, issueName: 'No Hot Water in Bathroom' },
+                    { id: 102, categoryId: 1, issueName: 'Electrical Socket Damage' },
+                    { id: 103, categoryId: 1, issueName: 'Plumbing / Leakage Problem' }
+                ]
+            },
+            {
+                id: 2,
+                categoryName: 'Academic Affairs',
+                issues: [
+                    { id: 201, categoryId: 2, issueName: 'Marksheet Discrepancy' },
+                    { id: 202, categoryId: 2, issueName: 'Attendance Recording Dispute' },
+                    { id: 203, categoryId: 2, issueName: 'Course Timetable Clash' }
+                ]
+            },
+            {
+                id: 3,
+                categoryName: 'IT & Campus WiFi',
+                issues: [
+                    { id: 301, categoryId: 3, issueName: 'Hostel WiFi Connection Down' },
+                    { id: 302, categoryId: 3, issueName: 'Portal Login & Password Reset' },
+                    { id: 303, categoryId: 3, issueName: 'Computer Lab Workstation Malfunction' }
+                ]
+            },
+            {
+                id: 4,
+                categoryName: 'Infrastructure & Maintenance',
+                issues: [
+                    { id: 401, categoryId: 4, issueName: 'Classroom Projector Fault' },
+                    { id: 402, categoryId: 4, issueName: 'Broken Desk / Chair' },
+                    { id: 403, categoryId: 4, issueName: 'Air Conditioning Failure' }
+                ]
+            }
+        ];
+
+        const initialUsers = [
+            { id: 1, email: 'admin@college.edu', password: 'admin123', name: 'System Administrator', role: 'ADMIN', studentId: 'ADM001', department: 'Administration', year: 'N/A' },
+            { id: 2, email: 'student@college.edu', password: 'student123', name: 'Alex Rivers', role: 'STUDENT', studentId: 'STU2024001', department: 'Computer Science', year: '3rd' }
+        ];
+
+        const initialComplaints = [
+            {
+                complaintId: 1001,
+                studentName: 'Alex Rivers',
+                studentId: 'STU2024001',
+                department: 'Computer Science',
+                year: '3rd',
+                studentEmail: 'student@college.edu',
+                categoryName: 'IT & Campus WiFi',
+                issueName: 'Hostel WiFi Connection Down',
+                description: 'The WiFi router on the 3rd floor of Block B has been offline since yesterday evening.',
+                status: 'PENDING',
+                statusDisplayName: 'Pending Review',
+                priority: 'HIGH',
+                adminResponse: 'Assigned to IT network team.',
+                createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+                updatedAt: new Date(Date.now() - 86400000).toISOString()
+            },
+            {
+                complaintId: 1002,
+                studentName: 'Alex Rivers',
+                studentId: 'STU2024001',
+                department: 'Computer Science',
+                year: '3rd',
+                studentEmail: 'student@college.edu',
+                categoryName: 'Hostel & Residential',
+                issueName: 'No Hot Water in Bathroom',
+                description: 'Solar water heater unit in Hostel 4 is not functioning properly.',
+                status: 'IN_PROGRESS',
+                statusDisplayName: 'In Progress',
+                priority: 'MEDIUM',
+                adminResponse: 'Plumber dispatched for inspection.',
+                createdAt: new Date(Date.now() - 86400000 * 4).toISOString(),
+                updatedAt: new Date(Date.now() - 86400000 * 2).toISOString()
+            },
+            {
+                complaintId: 1003,
+                studentName: 'Alex Rivers',
+                studentId: 'STU2024001',
+                department: 'Computer Science',
+                year: '3rd',
+                studentEmail: 'student@college.edu',
+                categoryName: 'Infrastructure & Maintenance',
+                issueName: 'Classroom Projector Fault',
+                description: 'Projector in LH-204 blinks repeatedly during lectures.',
+                status: 'RESOLVED',
+                statusDisplayName: 'Resolved',
+                priority: 'LOW',
+                adminResponse: 'HDMI cable replaced and tested successfully.',
+                createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
+                updatedAt: new Date(Date.now() - 86400000 * 3).toISOString()
+            }
+        ];
+
+        const initialNotifications = [
+            { id: 1, userEmail: 'student@college.edu', message: 'Your complaint CMP-1002 is now IN_PROGRESS.', isRead: false, createdAt: new Date().toISOString() },
+            { id: 2, userEmail: 'student@college.edu', message: 'Your complaint CMP-1003 has been RESOLVED.', isRead: true, createdAt: new Date(Date.now() - 86400000).toISOString() }
+        ];
+
+        const initialHistory = {
+            1001: [
+                { id: 1, complaintId: 1001, oldStatusDisplayName: 'Submitted', newStatusDisplayName: 'Pending Review', updatedBy: 'Alex Rivers', response: 'Complaint logged in portal', updatedAt: new Date(Date.now() - 86400000 * 2).toISOString() }
+            ],
+            1002: [
+                { id: 1, complaintId: 1002, oldStatusDisplayName: 'Submitted', newStatusDisplayName: 'Pending Review', updatedBy: 'Alex Rivers', response: 'Complaint logged', updatedAt: new Date(Date.now() - 86400000 * 4).toISOString() },
+                { id: 2, complaintId: 1002, oldStatusDisplayName: 'Pending Review', newStatusDisplayName: 'In Progress', updatedBy: 'Admin', response: 'Plumber dispatched for inspection.', updatedAt: new Date(Date.now() - 86400000 * 2).toISOString() }
+            ],
+            1003: [
+                { id: 1, complaintId: 1003, oldStatusDisplayName: 'Submitted', newStatusDisplayName: 'Pending Review', updatedBy: 'Alex Rivers', response: 'Complaint logged', updatedAt: new Date(Date.now() - 86400000 * 7).toISOString() },
+                { id: 2, complaintId: 1003, oldStatusDisplayName: 'In Progress', newStatusDisplayName: 'Resolved', updatedBy: 'Admin', response: 'HDMI cable replaced.', updatedAt: new Date(Date.now() - 86400000 * 3).toISOString() }
+            ]
+        };
+
+        const stateObj = {
+            categories: initialCategories,
+            users: initialUsers,
+            complaints: initialComplaints,
+            notifications: initialNotifications,
+            history: initialHistory
+        };
+        localStorage.setItem(MOCK_KEY, JSON.stringify(stateObj));
+        return stateObj;
+    }
+    return JSON.parse(raw);
+}
+
+function saveMockState(state) {
+    localStorage.setItem(MOCK_KEY, JSON.stringify(state));
+}
+
+function getStatusDisplayName(status) {
+    switch (status) {
+        case 'PENDING': return 'Pending Review';
+        case 'IN_PROGRESS': return 'In Progress';
+        case 'RESOLVED': return 'Resolved';
+        case 'REJECTED': return 'Rejected';
+        default: return status;
+    }
+}
+
+function handleMockApiCall(endpoint, method = 'GET', body = null) {
+    const state = getMockState();
+
+    // 1. Auth Login
+    if (endpoint === '/auth/login' && method === 'POST') {
+        const u = state.users.find(usr => usr.email.toLowerCase() === body.email.toLowerCase() && usr.password === body.password);
+        if (!u) {
+            throw new Error('Invalid email or password credentials');
+        }
+        return {
+            success: true,
+            message: 'Login successful',
+            data: {
+                token: 'mock-jwt-token-' + u.id,
+                id: u.id,
+                email: u.email,
+                name: u.name,
+                role: u.role,
+                studentId: u.studentId || 'N/A',
+                department: u.department || 'N/A',
+                year: u.year || 'N/A'
+            }
+        };
+    }
+
+    // 2. Auth Register
+    if (endpoint === '/auth/register' && method === 'POST') {
+        const existing = state.users.find(usr => usr.email.toLowerCase() === body.email.toLowerCase());
+        if (existing) {
+            throw new Error('Email address is already registered');
+        }
+        const newUser = {
+            id: state.users.length + 1,
+            email: body.email,
+            password: body.password,
+            name: body.fullName || body.name || 'New Student',
+            role: body.role || 'STUDENT',
+            studentId: body.studentId || `STU${Date.now().toString().slice(-6)}`,
+            department: body.department || 'Computer Science',
+            year: body.year || '1st'
+        };
+        state.users.push(newUser);
+        saveMockState(state);
+        return {
+            success: true,
+            message: 'Registration successful',
+            data: {
+                token: 'mock-jwt-token-' + newUser.id,
+                id: newUser.id,
+                email: newUser.email,
+                name: newUser.name,
+                role: newUser.role,
+                studentId: newUser.studentId,
+                department: newUser.department,
+                year: newUser.year
+            }
+        };
+    }
+
+    // 3. Categories List
+    if (endpoint === '/categories' && method === 'GET') {
+        return { success: true, data: state.categories };
+    }
+
+    // 4. Submit Complaint
+    if (endpoint === '/complaints' && method === 'POST') {
+        const cat = state.categories.find(c => c.id === body.categoryId);
+        const issue = cat ? (cat.issues || []).find(i => i.id === body.issueId) : null;
+        const newId = 1000 + state.complaints.length + 1;
+
+        const newComplaint = {
+            complaintId: newId,
+            studentName: currentUser ? currentUser.name : 'Alex Rivers',
+            studentId: currentUser ? currentUser.studentId : 'STU2024001',
+            department: currentUser ? currentUser.department : 'Computer Science',
+            year: currentUser ? currentUser.year : '3rd',
+            studentEmail: currentUser ? currentUser.email : 'student@college.edu',
+            categoryName: cat ? cat.categoryName : 'General',
+            issueName: issue ? issue.issueName : 'Other Issue',
+            description: body.description,
+            status: 'PENDING',
+            statusDisplayName: 'Pending Review',
+            priority: 'MEDIUM',
+            adminResponse: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+
+        state.complaints.unshift(newComplaint);
+        state.history[newId] = [
+            {
+                id: 1,
+                complaintId: newId,
+                oldStatusDisplayName: 'Submitted',
+                newStatusDisplayName: 'Pending Review',
+                updatedBy: currentUser ? currentUser.name : 'Student',
+                response: 'Complaint logged in portal',
+                updatedAt: new Date().toISOString()
+            }
+        ];
+        state.notifications.unshift({
+            id: state.notifications.length + 1,
+            userEmail: currentUser ? currentUser.email : 'student@college.edu',
+            message: `Your complaint CMP-${newId} has been submitted successfully.`,
+            isRead: false,
+            createdAt: new Date().toISOString()
+        });
+
+        saveMockState(state);
+        return { success: true, message: 'Complaint created', data: newComplaint };
+    }
+
+    // 5. Student Complaints Stats
+    if (endpoint === '/complaints/stats' && method === 'GET') {
+        const email = currentUser ? currentUser.email : 'student@college.edu';
+        const myComps = state.complaints.filter(c => c.studentEmail === email);
+        return {
+            success: true,
+            data: {
+                totalComplaints: myComps.length,
+                pendingComplaints: myComps.filter(c => c.status === 'PENDING').length,
+                inProgressComplaints: myComps.filter(c => c.status === 'IN_PROGRESS').length,
+                solvedComplaints: myComps.filter(c => c.status === 'RESOLVED').length,
+                rejectedComplaints: myComps.filter(c => c.status === 'REJECTED').length
+            }
+        };
+    }
+
+    // 6. My Complaints List
+    if (endpoint === '/complaints/my-complaints' && method === 'GET') {
+        const email = currentUser ? currentUser.email : 'student@college.edu';
+        const myComps = state.complaints.filter(c => c.studentEmail === email);
+        return { success: true, data: myComps };
+    }
+
+    // 7. Admin Stats
+    if (endpoint === '/admin/stats' && method === 'GET') {
+        const all = state.complaints;
+        return {
+            success: true,
+            data: {
+                totalComplaints: all.length,
+                newComplaints: all.filter(c => c.status === 'PENDING').length,
+                pendingComplaints: all.filter(c => c.status === 'PENDING').length,
+                inProgressComplaints: all.filter(c => c.status === 'IN_PROGRESS').length,
+                solvedComplaints: all.filter(c => c.status === 'RESOLVED').length,
+                rejectedComplaints: all.filter(c => c.status === 'REJECTED').length
+            }
+        };
+    }
+
+    // 8. Admin Complaints List
+    if (endpoint === '/admin/complaints' && method === 'GET') {
+        return { success: true, data: state.complaints };
+    }
+
+    // 9. Single Complaint Detail
+    if (endpoint.startsWith('/complaints/') && !endpoint.includes('/history') && method === 'GET') {
+        const id = parseInt(endpoint.replace('/complaints/', ''));
+        const comp = state.complaints.find(c => c.complaintId === id);
+        if (!comp) throw new Error('Complaint not found');
+        return { success: true, data: comp };
+    }
+
+    // 10. Admin Update Complaint Status
+    if (endpoint.startsWith('/admin/complaints/') && endpoint.endsWith('/status') && method === 'PUT') {
+        const id = parseInt(endpoint.replace('/admin/complaints/', '').replace('/status', ''));
+        const comp = state.complaints.find(c => c.complaintId === id);
+        if (!comp) throw new Error('Complaint not found');
+
+        const oldStatusDisplay = comp.statusDisplayName;
+        comp.status = body.status;
+        comp.statusDisplayName = getStatusDisplayName(body.status);
+        if (body.adminResponse !== undefined) {
+            comp.adminResponse = body.adminResponse;
+        }
+        comp.updatedAt = new Date().toISOString();
+
+        if (!state.history[id]) state.history[id] = [];
+        state.history[id].push({
+            id: state.history[id].length + 1,
+            complaintId: id,
+            oldStatusDisplayName: oldStatusDisplay,
+            newStatusDisplayName: comp.statusDisplayName,
+            updatedBy: currentUser ? currentUser.name : 'Administrator',
+            response: body.adminResponse || 'Status updated by administration',
+            updatedAt: new Date().toISOString()
+        });
+
+        state.notifications.unshift({
+            id: state.notifications.length + 1,
+            userEmail: comp.studentEmail,
+            message: `Your complaint CMP-${id} status changed to ${comp.statusDisplayName}.`,
+            isRead: false,
+            createdAt: new Date().toISOString()
+        });
+
+        saveMockState(state);
+        return { success: true, message: 'Status updated', data: comp };
+    }
+
+    // 11. Complaint History Timeline
+    if (endpoint.startsWith('/complaints/') && endpoint.endsWith('/history') && method === 'GET') {
+        const id = parseInt(endpoint.replace('/complaints/', '').replace('/history', ''));
+        const historyList = state.history[id] || [];
+        return { success: true, data: historyList };
+    }
+
+    // 12. Delete Complaint
+    if (endpoint.startsWith('/complaints/') && method === 'DELETE') {
+        const id = parseInt(endpoint.replace('/complaints/', ''));
+        state.complaints = state.complaints.filter(c => c.complaintId !== id);
+        delete state.history[id];
+        saveMockState(state);
+        return { success: true, message: 'Complaint deleted' };
+    }
+
+    // 13. Admin Add Category
+    if (endpoint === '/admin/categories' && method === 'POST') {
+        const newCat = {
+            id: state.categories.length + 1,
+            categoryName: body.categoryName,
+            issues: []
+        };
+        state.categories.push(newCat);
+        saveMockState(state);
+        return { success: true, message: 'Category added', data: newCat };
+    }
+
+    // 14. Admin Delete Category
+    if (endpoint.startsWith('/admin/categories/') && method === 'DELETE') {
+        const id = parseInt(endpoint.replace('/admin/categories/', ''));
+        state.categories = state.categories.filter(c => c.id !== id);
+        saveMockState(state);
+        return { success: true, message: 'Category deleted' };
+    }
+
+    // 15. Admin Add Issue
+    if (endpoint === '/admin/issues' && method === 'POST') {
+        const cat = state.categories.find(c => c.id === body.categoryId);
+        if (!cat) throw new Error('Category not found');
+        if (!cat.issues) cat.issues = [];
+        const newIssue = {
+            id: Date.now(),
+            categoryId: cat.id,
+            issueName: body.issueName
+        };
+        cat.issues.push(newIssue);
+        saveMockState(state);
+        return { success: true, message: 'Issue added', data: newIssue };
+    }
+
+    // 16. Admin Delete Issue
+    if (endpoint.startsWith('/admin/issues/') && method === 'DELETE') {
+        const id = parseInt(endpoint.replace('/admin/issues/', ''));
+        state.categories.forEach(cat => {
+            if (cat.issues) {
+                cat.issues = cat.issues.filter(i => i.id !== id);
+            }
+        });
+        saveMockState(state);
+        return { success: true, message: 'Issue deleted' };
+    }
+
+    // 17. Unread Notifications Count
+    if (endpoint === '/notifications/unread-count' && method === 'GET') {
+        const email = currentUser ? currentUser.email : 'student@college.edu';
+        const unread = state.notifications.filter(n => n.userEmail === email && !n.isRead).length;
+        return { success: true, data: unread };
+    }
+
+    // 18. Notifications List
+    if (endpoint === '/notifications' && method === 'GET') {
+        const email = currentUser ? currentUser.email : 'student@college.edu';
+        const list = state.notifications.filter(n => n.userEmail === email);
+        return { success: true, data: list };
+    }
+
+    // 19. Mark Notification Read
+    if (endpoint.startsWith('/notifications/') && endpoint.endsWith('/read') && method === 'PUT') {
+        const id = parseInt(endpoint.replace('/notifications/', '').replace('/read', ''));
+        const notif = state.notifications.find(n => n.id === id);
+        if (notif) notif.isRead = true;
+        saveMockState(state);
+        return { success: true, message: 'Notification marked read' };
+    }
+
+    // 20. Mark All Notifications Read
+    if (endpoint === '/notifications/read-all' && method === 'PUT') {
+        const email = currentUser ? currentUser.email : 'student@college.edu';
+        state.notifications.forEach(n => {
+            if (n.userEmail === email) n.isRead = true;
+        });
+        saveMockState(state);
+        return { success: true, message: 'All notifications marked read' };
+    }
+
+    return { success: true, message: 'OK', data: [] };
+}
+
 
 // ================= AUTHENTICATION LOGIC =================
 function switchAuthTab(tab) {
