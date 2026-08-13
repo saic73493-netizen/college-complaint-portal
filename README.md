@@ -1,4 +1,4 @@
-# Campus Complaint Management System
+# Campus Complaint Management System 
 
 A full-stack, enterprise-grade **Campus Complaint Management System** designed for colleges and educational institutions. Built with Java Spring Boot REST API, Spring Data JPA, Spring Security, MySQL database, and a modern responsive HTML/CSS/JavaScript web frontend.
 
