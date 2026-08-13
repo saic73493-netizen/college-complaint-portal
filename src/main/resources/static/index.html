@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Complaint Management System</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- Main Navigation Bar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <i class="fa-solid fa-building-columns brand-icon"></i>
+            <div class="brand-text">
+                <span class="title">CampusVoice</span>
+                <span class="subtitle">Complaint Management System</span>
+            </div>
+        </div>
+        <div class="nav-user" id="nav-user-panel" style="display: none;">
+            <div class="notification-wrapper" id="notif-bell-btn">
+                <i class="fa-regular fa-bell notif-icon"></i>
+                <span class="notif-badge" id="unread-count-badge">0</span>
+            </div>
+            <div class="user-info">
+                <span class="user-name" id="nav-user-name">Student Name</span>
+                <span class="user-role-pill" id="nav-user-role">STUDENT</span>
+            </div>
+            <button class="btn btn-outline-danger btn-sm" id="logout-btn">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Main Application Container -->
+    <main class="main-container">
+
+        <!-- ================= AUTH SECTION ================= -->
+        <section id="auth-section" class="auth-section">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <div class="auth-logo">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h2>Campus Complaint Portal</h2>
+                    <p>Official student support & campus issue resolution platform</p>
+                </div>
+
+                <!-- Auth Navigation Tabs -->
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="tab-login-btn" onclick="switchAuthTab('login')">
+                        <i class="fa-solid fa-right-to-bracket"></i> Login
+                    </button>
+                    <button class="auth-tab" id="tab-register-btn" onclick="switchAuthTab('register')">
+                        <i class="fa-solid fa-user-plus"></i> Student Register
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form active-form">
+                    <div class="role-selector">
+                        <label class="role-option active" id="role-opt-student">
+                            <input type="radio" name="loginRole" value="STUDENT" checked onchange="updateRoleUI('STUDENT')">
+                            <i class="fa-solid fa-user-graduate"></i> Student
+                        </label>
+                        <label class="role-option" id="role-opt-admin">
+                            <input type="radio" name="loginRole" value="ADMIN" onchange="updateRoleUI('ADMIN')">
+                            <i class="fa-solid fa-user-shield"></i> Admin / College Office
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-email"><i class="fa-solid fa-envelope"></i> Email or Student ID</label>
+                        <input type="text" id="login-email" class="form-control" placeholder="Enter email (e.g. rahul@example.com or admin@college.edu)" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                        <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fa-solid fa-shield-halved"></i> Login to Portal
+                    </button>
+                    
+                    <div class="demo-hints">
+                        <p><i class="fa-solid fa-info-circle"></i> <strong>Default Admin:</strong> <code>admin@college.edu</code> / <code>admin123</code></p>
+                    </div>
+                </form>
+
+                <!-- Registration Form -->
+                <form id="register-form" class="auth-form" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="reg-name"><i class="fa-solid fa-user"></i> Full Name</label>
+                            <input type="text" id="reg-name" class="form-control" placeholder="Rahul Kumar" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="reg-student-id"><i class="fa-solid fa-id-card"></i> Student ID</label>
+                            <input type="text" id="reg-student-id" class="form-control" placeholder="STU1001" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="reg-email"><i class="fa-solid fa-envelope"></i> College Email</label>
+                            <input type="email" id="reg-email" class="form-control" placeholder="rahul@example.com" required>
+                        </div>
+                        <div class="form-group col">
+                            <label for="reg-password"><i class="fa-solid fa-lock"></i> Password</label>
+                            <input type="password" id="reg-password" class="form-control" placeholder="At least 6 chars" required minlength="6">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label for="reg-dept"><i class="fa-solid fa-building-user"></i> Department</label>
+                            <select id="reg-dept" class="form-control" required>
+                                <option value="" disabled selected>Select Department</option>
+                                <option value="Computer Science & Engineering (CSE)">Computer Science & Engineering (CSE)</option>
+                                <option value="Electronics & Communication (ECE)">Electronics & Communication (ECE)</option>
+                                <option value="Electrical Engineering (EE)">Electrical Engineering (EE)</option>
+                                <option value="Mechanical Engineering (ME)">Mechanical Engineering (ME)</option>
+                                <option value="Civil Engineering (CE)">Civil Engineering (CE)</option>
+                                <option value="Information Technology (IT)">Information Technology (IT)</option>
+                                <option value="Business Administration (MBA)">Business Administration (MBA)</option>
+                                <option value="Basic Sciences & Humanities">Basic Sciences & Humanities</option>
+                            </select>
+                        </div>
+                        <div class="form-group col">
+                            <label for="reg-year"><i class="fa-solid fa-calendar"></i> Academic Year</label>
+                            <select id="reg-year" class="form-control" required>
+                                <option value="" disabled selected>Select Year</option>
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3">3rd Year</option>
+                                <option value="4">4th Year</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-block">
+                        <i class="fa-solid fa-user-check"></i> Register as Student
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= APP DASHBOARD CONTAINER ================= -->
+        <div id="app-dashboard" class="app-dashboard" style="display: none;">
+
+            <!-- Sidebar Navigation -->
+            <aside class="sidebar">
+                <div class="sidebar-menu">
+                    <!-- Student Menu Items -->
+                    <div id="student-menu" class="menu-group">
+                        <button class="sidebar-item active" onclick="switchTab('student-dashboard')">
+                            <i class="fa-solid fa-chart-pie"></i> Dashboard
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('submit-complaint')">
+                            <i class="fa-solid fa-paper-plane"></i> Submit Complaint
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('my-complaints')">
+                            <i class="fa-solid fa-list-check"></i> My Complaints
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('notifications-page')">
+                            <i class="fa-solid fa-bell"></i> Notifications
+                            <span class="badge badge-pill badge-primary" id="sidebar-notif-count">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Admin Menu Items -->
+                    <div id="admin-menu" class="menu-group" style="display: none;">
+                        <button class="sidebar-item active" onclick="switchTab('admin-dashboard')">
+                            <i class="fa-solid fa-chart-line"></i> Admin Dashboard
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('admin-all-complaints')">
+                            <i class="fa-solid fa-folder-open"></i> All Complaints
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('admin-categories')">
+                            <i class="fa-solid fa-tags"></i> Categories & Issues
+                        </button>
+                        <button class="sidebar-item" onclick="switchTab('notifications-page')">
+                            <i class="fa-solid fa-bell"></i> Notifications
+                            <span class="badge badge-pill badge-primary" id="sidebar-admin-notif-count">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <div class="logged-as-card">
+                        <i class="fa-solid fa-user-circle"></i>
+                        <div>
+                            <div class="profile-name" id="sidebar-profile-name">Rahul Kumar</div>
+                            <div class="profile-sub" id="sidebar-profile-sub">STU1001 • CSE</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <section class="content-area">
+
+                <!-- 1. STUDENT DASHBOARD VIEW -->
+                <div id="view-student-dashboard" class="content-view active-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>Student Overview</h2>
+                            <p>Track status and updates of your campus issues</p>
+                        </div>
+                        <button class="btn btn-primary btn-lg" onclick="switchTab('submit-complaint')">
+                            <i class="fa-solid fa-plus-circle"></i> + Submit New Complaint
+                        </button>
+                    </div>
+
+                    <!-- Summary Stats Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card stat-total">
+                            <div class="stat-icon"><i class="fa-solid fa-file-lines"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stu-stat-total">0</span>
+                                <span class="stat-label">Total Complaints</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-pending">
+                            <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stu-stat-pending">0</span>
+                                <span class="stat-label">Pending</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-progress">
+                            <div class="stat-icon"><i class="fa-solid fa-spinner"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stu-stat-progress">0</span>
+                                <span class="stat-label">In Progress</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-solved">
+                            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stu-stat-solved">0</span>
+                                <span class="stat-label">Issue Solved</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-rejected">
+                            <div class="stat-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stu-stat-rejected">0</span>
+                                <span class="stat-label">Rejected</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Complaints Table -->
+                    <div class="card table-card mt-4">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-clock-rotate-left"></i> My Recent Complaints</h3>
+                            <button class="btn btn-sm btn-outline-primary" onclick="switchTab('my-complaints')">View All</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Complaint ID</th>
+                                        <th>Category</th>
+                                        <th>Specific Issue</th>
+                                        <th>Date Submitted</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stu-recent-table-body">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">Loading complaints...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. SUBMIT COMPLAINT FORM VIEW -->
+                <div id="view-submit-complaint" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>Submit New Complaint</h2>
+                            <p>Report an issue to the college maintenance & administration team</p>
+                        </div>
+                    </div>
+
+                    <div class="card form-container-card">
+                        <form id="submit-complaint-form">
+                            <div class="form-section-title">
+                                <i class="fa-solid fa-id-card-clip"></i> Student Profile Information
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label>Student Name</label>
+                                    <input type="text" id="cmp-student-name" class="form-control" readonly>
+                                </div>
+                                <div class="form-group col">
+                                    <label>Student ID</label>
+                                    <input type="text" id="cmp-student-id" class="form-control" readonly>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label>Department</label>
+                                    <input type="text" id="cmp-student-dept" class="form-control" readonly>
+                                </div>
+                                <div class="form-group col">
+                                    <label>Year</label>
+                                    <input type="text" id="cmp-student-year" class="form-control" readonly>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title mt-4">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Complaint Details
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label for="cmp-category-select">Complaint Category <span class="text-danger">*</span></label>
+                                    <select id="cmp-category-select" class="form-control" required onchange="onCategorySelectChange()">
+                                        <option value="" disabled selected>-- Select Complaint Category --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col">
+                                    <label for="cmp-issue-select">Specific Issue <span class="text-danger">*</span></label>
+                                    <select id="cmp-issue-select" class="form-control" required disabled>
+                                        <option value="" disabled selected>-- Select Category First --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="cmp-description">Complaint Description <span class="text-danger">*</span></label>
+                                <textarea id="cmp-description" class="form-control" rows="4" placeholder="Detailed explanation of the issue (e.g., Computer #14 in Lab 2 is not turning on)..." required></textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label>Submission Date</label>
+                                    <input type="text" id="cmp-date" class="form-control" readonly>
+                                </div>
+                                <div class="form-group col">
+                                    <label>Complaint ID Notice</label>
+                                    <input type="text" class="form-control text-muted" value="Auto-generated on submission (e.g. CMP10001)" readonly>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="switchTab('student-dashboard')">Cancel</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-paper-plane"></i> Submit Complaint
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 3. MY COMPLAINTS VIEW -->
+                <div id="view-my-complaints" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>My Complaints</h2>
+                            <p>Full list of your submitted complaints and their resolution status</p>
+                        </div>
+                    </div>
+
+                    <div class="card table-card">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Complaint ID</th>
+                                        <th>Category</th>
+                                        <th>Specific Issue</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Admin Response</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="my-complaints-table-body">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. ADMIN DASHBOARD VIEW -->
+                <div id="view-admin-dashboard" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>Admin / College Office Dashboard</h2>
+                            <p>Overview of campus grievances, status updates & maintenance queue</p>
+                        </div>
+                    </div>
+
+                    <!-- Admin Summary Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card stat-total">
+                            <div class="stat-icon"><i class="fa-solid fa-inbox"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-total">0</span>
+                                <span class="stat-label">Total Complaints</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-new">
+                            <div class="stat-icon"><i class="fa-solid fa-bell-concierge"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-new">0</span>
+                                <span class="stat-label">New Complaints</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-pending">
+                            <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-pending">0</span>
+                                <span class="stat-label">Pending</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-progress">
+                            <div class="stat-icon"><i class="fa-solid fa-gears"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-progress">0</span>
+                                <span class="stat-label">In Progress</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-solved">
+                            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-solved">0</span>
+                                <span class="stat-label">Issue Solved</span>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-rejected">
+                            <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="adm-stat-rejected">0</span>
+                                <span class="stat-label">Rejected</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Quick Table -->
+                    <div class="card table-card mt-4">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-list-ol"></i> Complaints Requiring Action</h3>
+                            <button class="btn btn-sm btn-outline-primary" onclick="switchTab('admin-all-complaints')">View All Complaints</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Complaint ID</th>
+                                        <th>Student</th>
+                                        <th>Category</th>
+                                        <th>Specific Issue</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-recent-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. ADMIN ALL COMPLAINTS VIEW -->
+                <div id="view-admin-all-complaints" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>All Complaints Management</h2>
+                            <p>Search, filter, update status, and manage all student complaints</p>
+                        </div>
+                    </div>
+
+                    <!-- Search and Filter Bar -->
+                    <div class="card filter-card mb-4">
+                        <div class="filter-row">
+                            <div class="filter-group flex-grow">
+                                <label for="adm-search-input"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+                                <input type="text" id="adm-search-input" class="form-control" placeholder="Search by Complaint ID, Student Name, or Student ID..." oninput="filterAdminComplaints()">
+                            </div>
+                            <div class="filter-group">
+                                <label for="adm-filter-category"><i class="fa-solid fa-filter"></i> Category</label>
+                                <select id="adm-filter-category" class="form-control" onchange="filterAdminComplaints()">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="adm-filter-status"><i class="fa-solid fa-sliders"></i> Status</label>
+                                <select id="adm-filter-status" class="form-control" onchange="filterAdminComplaints()">
+                                    <option value="">All Statuses</option>
+                                    <option value="PENDING">Pending</option>
+                                    <option value="IN_PROGRESS">In Progress</option>
+                                    <option value="ISSUE_SOLVED">Issue Solved</option>
+                                    <option value="REJECTED">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="filter-group filter-btn-group">
+                                <button class="btn btn-outline-secondary" onclick="resetAdminFilters()">Reset Filters</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- All Complaints Table -->
+                    <div class="card table-card">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Complaint ID</th>
+                                        <th>Student</th>
+                                        <th>Category</th>
+                                        <th>Specific Issue</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-all-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. ADMIN CATEGORY MANAGEMENT VIEW -->
+                <div id="view-admin-categories" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>Category & Specific Issue Management</h2>
+                            <p>Add, edit, or remove complaint categories and sub-issues dynamically</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddCategoryModal()">
+                            <i class="fa-solid fa-folder-plus"></i> + Add New Category
+                        </button>
+                    </div>
+
+                    <div class="categories-grid" id="categories-container">
+                        <!-- Dynamic Category Cards -->
+                    </div>
+                </div>
+
+                <!-- 7. NOTIFICATIONS PAGE VIEW -->
+                <div id="view-notifications-page" class="content-view">
+                    <div class="view-header">
+                        <div>
+                            <h2>Notifications Centre</h2>
+                            <p>Real-time system updates regarding complaint submissions & status changes</p>
+                        </div>
+                        <button class="btn btn-outline-primary" onclick="markAllNotificationsRead()">
+                            <i class="fa-solid fa-check-double"></i> Mark All as Read
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <div class="notifications-list" id="notifications-list-container">
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. COMPLAINT DETAILS & ADMIN RESPONSE MODAL -->
+    <div class="modal-backdrop" id="modal-complaint-details" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">
+                        <i class="fa-solid fa-file-contract"></i> Complaint Details - <span id="md-complaint-id">CMP10001</span>
+                    </h3>
+                    <button class="modal-close" onclick="closeModal('modal-complaint-details')">&times;</button>
+                </div>
+                <div class="modal-body">
+
+                    <!-- Student Info Grid -->
+                    <div class="detail-section">
+                        <h4><i class="fa-solid fa-user-graduate"></i> Student Profile</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="label">Name</span>
+                                <span class="value" id="md-student-name">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Student ID</span>
+                                <span class="value" id="md-student-id">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Department</span>
+                                <span class="value" id="md-student-dept">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Year</span>
+                                <span class="value" id="md-student-year">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Email</span>
+                                <span class="value" id="md-student-email">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Complaint Info Grid -->
+                    <div class="detail-section mt-3">
+                        <h4><i class="fa-solid fa-circle-info"></i> Complaint Details</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="label">Category</span>
+                                <span class="value" id="md-category">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Specific Issue</span>
+                                <span class="value" id="md-issue">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Submitted Date</span>
+                                <span class="value" id="md-date">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Current Status</span>
+                                <span class="value" id="md-status-badge">-</span>
+                            </div>
+                        </div>
+
+                        <div class="description-box mt-3">
+                            <span class="label">Description</span>
+                            <p id="md-description">-</p>
+                        </div>
+                    </div>
+
+                    <!-- Existing Admin Response (View mode) -->
+                    <div class="detail-section mt-3" id="md-existing-response-box">
+                        <h4><i class="fa-solid fa-reply"></i> Admin Response</h4>
+                        <p class="admin-response-text" id="md-admin-response-text">No response added yet.</p>
+                    </div>
+
+                    <!-- Admin Update Panel (Only visible for ADMIN) -->
+                    <div class="detail-section mt-3 admin-only-block" id="md-admin-update-panel">
+                        <h4><i class="fa-solid fa-pen-to-square"></i> Update Complaint Status & Response</h4>
+                        
+                        <!-- Quick Preset Action Buttons -->
+                        <div class="quick-status-presets mb-3">
+                            <span class="small text-muted d-block mb-1">Quick Presets:</span>
+                            <div class="btn-group gap-2">
+                                <button type="button" class="btn btn-sm btn-success" onclick="applyStatusPreset('ISSUE_SOLVED', 'Issue has been resolved successfully.')">
+                                    <i class="fa-solid fa-circle-check"></i> Mark as Solved
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="applyStatusPreset('IN_PROGRESS', 'Maintenance team is checking the issue.')">
+                                    <i class="fa-solid fa-spinner"></i> In Progress
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger" onclick="applyStatusPreset('REJECTED', 'Complaint reviewed and rejected.')">
+                                    <i class="fa-solid fa-ban"></i> Reject
+                                </button>
+                            </div>
+                        </div>
+
+                        <form id="admin-update-form">
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label for="md-status-select">Change Status <span class="text-danger">*</span></label>
+                                    <select id="md-status-select" class="form-control" required>
+                                        <option value="PENDING">Pending</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="ISSUE_SOLVED">Issue Solved</option>
+                                        <option value="REJECTED">Rejected</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="md-response-input">Admin Response / Remark</label>
+                                <textarea id="md-response-input" class="form-control" rows="3" placeholder="Enter status update details or resolution remark for the student..."></textarea>
+                            </div>
+                            <button type="button" class="btn btn-success" onclick="submitAdminUpdate()">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Update & Notify Student
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Complaint Timeline History -->
+                    <div class="detail-section mt-3">
+                        <h4><i class="fa-solid fa-timeline"></i> Status History Timeline</h4>
+                        <div class="timeline" id="md-timeline-container">
+                            <p class="text-muted">No status updates yet.</p>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" id="md-delete-btn" onclick="triggerDeleteFromModal()">
+                        <i class="fa-solid fa-trash"></i> Delete Complaint
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-complaint-details')">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEDICATED QUICK UPDATE STATUS MODAL -->
+    <div class="modal-backdrop" id="modal-update-status" style="display: none;">
+        <div class="modal-dialog modal-md">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h3 class="modal-title text-white">
+                        <i class="fa-solid fa-pen-to-square"></i> Update Status - <span id="quick-update-code">CMP10001</span>
+                    </h3>
+                    <button class="modal-close text-white" onclick="closeModal('modal-update-status')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="info-grid mb-3">
+                        <div class="info-item">
+                            <span class="label">Student</span>
+                            <span class="value" id="quick-update-student">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Category / Issue</span>
+                            <span class="value" id="quick-update-issue">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Current Status</span>
+                            <span class="value" id="quick-update-status-badge">-</span>
+                        </div>
+                    </div>
+
+                    <!-- One Click Preset Action Buttons -->
+                    <div class="quick-status-presets mb-3">
+                        <label class="form-label font-weight-bold">One-Click Quick Presets:</label>
+                        <div class="btn-group gap-2 flex-wrap">
+                            <button type="button" class="btn btn-sm btn-success" onclick="applyQuickUpdatePreset('ISSUE_SOLVED', 'Issue has been resolved successfully.')">
+                                <i class="fa-solid fa-circle-check"></i> Mark as Solved
+                            </button>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="applyQuickUpdatePreset('IN_PROGRESS', 'Maintenance team is checking the issue.')">
+                                <i class="fa-solid fa-spinner"></i> Set In Progress
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="applyQuickUpdatePreset('REJECTED', 'Complaint reviewed and rejected.')">
+                                <i class="fa-solid fa-ban"></i> Reject Complaint
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="quick-status-form">
+                        <div class="form-group">
+                            <label for="quick-status-select">Select New Status <span class="text-danger">*</span></label>
+                            <select id="quick-status-select" class="form-control" required>
+                                <option value="PENDING">Pending</option>
+                                <option value="IN_PROGRESS">In Progress</option>
+                                <option value="ISSUE_SOLVED">Issue Solved</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="quick-response-input">Admin Response / Remarks</label>
+                            <textarea id="quick-response-input" class="form-control" rows="3" placeholder="Enter resolution remark (e.g., Computer power supply replaced and verified working)..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-update-status')">Cancel</button>
+                    <button type="button" class="btn btn-success" onclick="submitQuickStatusUpdate()">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Update & Notify Student
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. DELETE CONFIRMATION MODAL -->
+    <div class="modal-backdrop" id="modal-delete-confirm" style="display: none;">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h3 class="modal-title"><i class="fa-solid fa-triangle-exclamation"></i> Confirm Deletion</h3>
+                    <button class="modal-close text-white" onclick="closeModal('modal-delete-confirm')">&times;</button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <p>Are you sure you want to delete complaint <strong id="delete-target-id">CMP10001</strong>?</p>
+                    <p class="text-muted small">This complaint will be removed from active lists.</p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-delete-confirm')">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="executeDeleteComplaint()">
+                        <i class="fa-solid fa-trash-can"></i> Delete Complaint
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ADD CATEGORY MODAL -->
+    <div class="modal-backdrop" id="modal-add-category" style="display: none;">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title"><i class="fa-solid fa-plus"></i> Add New Category</h3>
+                    <button class="modal-close" onclick="closeModal('modal-add-category')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="new-cat-name">Category Name</label>
+                        <input type="text" id="new-cat-name" class="form-control" placeholder="e.g. Sports Complex" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-category')">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddCategory()">Save Category</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. ADD ISSUE MODAL -->
+    <div class="modal-backdrop" id="modal-add-issue" style="display: none;">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title"><i class="fa-solid fa-plus"></i> Add Issue to <span id="add-issue-cat-title">Category</span></h3>
+                    <button class="modal-close" onclick="closeModal('modal-add-issue')">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="add-issue-cat-id">
+                    <div class="form-group">
+                        <label for="new-issue-name">Specific Issue Name</label>
+                        <input type="text" id="new-issue-name" class="form-control" placeholder="e.g. Equipment failure" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-issue')">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddIssue()">Save Issue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Bundle -->
+    <script src="js/app.js"></script>
+</body>
+</html>
