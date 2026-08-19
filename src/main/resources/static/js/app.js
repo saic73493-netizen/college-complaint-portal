@@ -19,7 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // App Initialization
-function initApp() {
+async function initApp() {
+    await syncCloudState();
     const savedUser = localStorage.getItem('complaint_user');
     if (authToken && savedUser) {
         try {
@@ -31,6 +32,18 @@ function initApp() {
     } else {
         showAuthSection();
     }
+
+    // Real-Time Multi-Device Background Sync (Mobile, Laptop, Desktop)
+    setInterval(async () => {
+        const synced = await syncCloudState();
+        if (synced && currentUser) {
+            if (currentUser.role === 'ADMIN' && document.getElementById('admin-dashboard-page').classList.contains('active')) {
+                loadAdminComplaints();
+            } else if (currentUser.role === 'STUDENT' && document.getElementById('student-dashboard-page').classList.contains('active')) {
+                loadStudentComplaints();
+            }
+        }
+    }, 3500);
 }
 
 // Event Listeners Setup
@@ -98,10 +111,28 @@ async function apiCall(endpoint, method = 'GET', body = null) {
     }
 }
 
-// ================= LOCAL DEMO STORAGE MOCK ENGINE =================
-const MOCK_KEY = 'campus_complaint_portal_mock_data_v2';
+// ================= CLOUD DB & MULTI-DEVICE REALTIME SYNC ENGINE =================
+const MOCK_KEY = 'campus_complaint_portal_mock_data_v3';
+let cachedSyncState = null;
 
-function getMockState() {
+async function syncCloudState() {
+    try {
+        const res = await fetch('/api/sync');
+        if (res.ok) {
+            const result = await res.json();
+            if (result && result.data) {
+                cachedSyncState = result.data;
+                localStorage.setItem(MOCK_KEY, JSON.stringify(result.data));
+                return result.data;
+            }
+        }
+    } catch (err) {
+        console.warn('Cloud sync endpoint offline, using local state:', err);
+    }
+    return getLocalMockState();
+}
+
+function getLocalMockState() {
     let raw = localStorage.getItem(MOCK_KEY);
     if (!raw) {
         const initialCategories = [
@@ -234,8 +265,22 @@ function getMockState() {
     return JSON.parse(raw);
 }
 
+function getMockState() {
+    if (cachedSyncState) {
+        return cachedSyncState;
+    }
+    return getLocalMockState();
+}
+
 function saveMockState(state) {
+    cachedSyncState = state;
     localStorage.setItem(MOCK_KEY, JSON.stringify(state));
+    // Asynchronously push to multi-device serverless cloud sync endpoint
+    fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+    }).catch(err => console.warn('Sync post error:', err));
 }
 
 function getStatusDisplayName(status) {
