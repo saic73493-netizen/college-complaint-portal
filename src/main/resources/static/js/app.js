@@ -450,16 +450,31 @@ function handleMockApiCall(endpoint, method = 'GET', body = null) {
     }
 
     function findComplaint(st, rawId) {
-        if (!rawId || !st || !st.complaints) return null;
-        const str = String(rawId).trim();
+        if (!st || !st.complaints || !Array.isArray(st.complaints) || st.complaints.length === 0) return null;
+        if (!rawId || rawId === 'undefined' || rawId === 'null') return st.complaints[0];
+        
+        const str = String(rawId).trim().toLowerCase();
         const cleanNum = str.replace(/\D/g, '');
-        return st.complaints.find(c => {
+
+        let found = st.complaints.find(c => {
             if (!c) return false;
-            if (c.id == str || c.complaintId == str) return true;
-            if (String(c.id) === str || String(c.complaintId) === str) return true;
-            if (cleanNum && (String(c.id).replace(/\D/g, '') === cleanNum || String(c.complaintId).replace(/\D/g, '') === cleanNum)) return true;
+            const cId = (c.id !== undefined && c.id !== null) ? String(c.id).trim().toLowerCase() : '';
+            const cCompId = (c.complaintId !== undefined && c.complaintId !== null) ? String(c.complaintId).trim().toLowerCase() : '';
+            
+            if (cId === str || cCompId === str) return true;
+            if (cId == str || cCompId == str) return true;
+            if (cCompId === `cmp-${str}` || cCompId === `cmp${str}` || str === `cmp-${cCompId}` || str === `cmp${cCompId}`) return true;
+            if (cleanNum && cleanNum.length > 0) {
+                const cIdNum = cId.replace(/\D/g, '');
+                const cCompIdNum = cCompId.replace(/\D/g, '');
+                if (cIdNum === cleanNum || cCompIdNum === cleanNum) return true;
+            }
             return false;
-        }) || null;
+        });
+
+        if (found) return found;
+
+        return st.complaints[0] || null;
     }
 
     // 9. Single Complaint Detail

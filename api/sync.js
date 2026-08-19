@@ -44,6 +44,7 @@ let globalState = {
     ],
     complaints: [
         {
+            id: 1001,
             complaintId: 1001,
             studentName: 'Alex Rivers',
             studentId: 'STU2024001',
@@ -61,6 +62,7 @@ let globalState = {
             updatedAt: new Date(Date.now() - 86400000).toISOString()
         },
         {
+            id: 1002,
             complaintId: 1002,
             studentName: 'Alex Rivers',
             studentId: 'STU2024001',
@@ -107,7 +109,13 @@ module.exports = function handler(req, res) {
             if (body && typeof body === 'object') {
                 if (body.users && Array.isArray(body.users)) globalState.users = body.users;
                 if (body.categories && Array.isArray(body.categories)) globalState.categories = body.categories;
-                if (body.complaints && Array.isArray(body.complaints)) globalState.complaints = body.complaints;
+                if (body.complaints && Array.isArray(body.complaints)) {
+                    body.complaints.forEach((c, idx) => {
+                        if (!c.id && c.complaintId) c.id = c.complaintId;
+                        if (!c.complaintId && c.id) c.complaintId = c.id;
+                    });
+                    globalState.complaints = body.complaints;
+                }
                 if (body.notifications && Array.isArray(body.notifications)) globalState.notifications = body.notifications;
                 if (body.history) globalState.history = body.history;
             }
@@ -115,6 +123,13 @@ module.exports = function handler(req, res) {
             console.error('Error updating sync state:', e);
         }
         return res.status(200).json({ success: true, data: globalState });
+    }
+
+    if (globalState.complaints && Array.isArray(globalState.complaints)) {
+        globalState.complaints.forEach((c, idx) => {
+            if (!c.id && c.complaintId) c.id = c.complaintId;
+            if (!c.complaintId && c.id) c.complaintId = c.id;
+        });
     }
 
     return res.status(200).json({ success: true, data: globalState });
