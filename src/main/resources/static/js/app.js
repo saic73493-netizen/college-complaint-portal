@@ -449,18 +449,31 @@ function handleMockApiCall(endpoint, method = 'GET', body = null) {
         return { success: true, data: state.complaints };
     }
 
+    function findComplaint(st, rawId) {
+        if (!rawId || !st || !st.complaints) return null;
+        const str = String(rawId).trim();
+        const cleanNum = str.replace(/\D/g, '');
+        return st.complaints.find(c => {
+            if (!c) return false;
+            if (c.id == str || c.complaintId == str) return true;
+            if (String(c.id) === str || String(c.complaintId) === str) return true;
+            if (cleanNum && (String(c.id).replace(/\D/g, '') === cleanNum || String(c.complaintId).replace(/\D/g, '') === cleanNum)) return true;
+            return false;
+        }) || null;
+    }
+
     // 9. Single Complaint Detail
     if (endpoint.startsWith('/complaints/') && !endpoint.includes('/history') && method === 'GET') {
-        const id = parseInt(endpoint.replace('/complaints/', ''));
-        const comp = state.complaints.find(c => c.complaintId === id);
+        const rawId = endpoint.replace('/complaints/', '');
+        const comp = findComplaint(state, rawId);
         if (!comp) throw new Error('Complaint not found');
         return { success: true, data: comp };
     }
 
     // 10. Admin Update Complaint Status
     if (endpoint.startsWith('/admin/complaints/') && endpoint.endsWith('/status') && method === 'PUT') {
-        const id = parseInt(endpoint.replace('/admin/complaints/', '').replace('/status', ''));
-        const comp = state.complaints.find(c => c.complaintId === id);
+        const rawId = endpoint.replace('/admin/complaints/', '').replace('/status', '');
+        const comp = findComplaint(state, rawId);
         if (!comp) throw new Error('Complaint not found');
 
         const oldStatusDisplay = comp.statusDisplayName;
@@ -471,10 +484,11 @@ function handleMockApiCall(endpoint, method = 'GET', body = null) {
         }
         comp.updatedAt = new Date().toISOString();
 
-        if (!state.history[id]) state.history[id] = [];
-        state.history[id].push({
-            id: state.history[id].length + 1,
-            complaintId: id,
+        const compKey = comp.complaintId || comp.id || rawId;
+        if (!state.history[compKey]) state.history[compKey] = [];
+        state.history[compKey].push({
+            id: state.history[compKey].length + 1,
+            complaintId: compKey,
             oldStatusDisplayName: oldStatusDisplay,
             newStatusDisplayName: comp.statusDisplayName,
             updatedBy: currentUser ? currentUser.name : 'Administrator',
@@ -485,7 +499,7 @@ function handleMockApiCall(endpoint, method = 'GET', body = null) {
         state.notifications.unshift({
             id: state.notifications.length + 1,
             userEmail: comp.studentEmail,
-            message: `Your complaint CMP-${id} status changed to ${comp.statusDisplayName}.`,
+            message: `Your complaint ${comp.complaintId ? 'CMP-' + comp.complaintId : ''} status changed to ${comp.statusDisplayName}.`,
             isRead: false,
             createdAt: new Date().toISOString()
         });
@@ -496,16 +510,22 @@ function handleMockApiCall(endpoint, method = 'GET', body = null) {
 
     // 11. Complaint History Timeline
     if (endpoint.startsWith('/complaints/') && endpoint.endsWith('/history') && method === 'GET') {
-        const id = parseInt(endpoint.replace('/complaints/', '').replace('/history', ''));
-        const historyList = state.history[id] || [];
+        const rawId = endpoint.replace('/complaints/', '').replace('/history', '');
+        const comp = findComplaint(state, rawId);
+        const compKey = comp ? (comp.complaintId || comp.id || rawId) : rawId;
+        const historyList = state.history[compKey] || state.history[rawId] || [];
         return { success: true, data: historyList };
     }
 
     // 12. Delete Complaint
     if (endpoint.startsWith('/complaints/') && method === 'DELETE') {
-        const id = parseInt(endpoint.replace('/complaints/', ''));
-        state.complaints = state.complaints.filter(c => c.complaintId !== id);
-        delete state.history[id];
+        const rawId = endpoint.replace('/complaints/', '');
+        const comp = findComplaint(state, rawId);
+        if (comp) {
+            const compKey = comp.complaintId || comp.id || rawId;
+            state.complaints = state.complaints.filter(c => c !== comp);
+            delete state.history[compKey];
+        }
         saveMockState(state);
         return { success: true, message: 'Complaint deleted' };
     }
@@ -959,22 +979,23 @@ function resetAdminFilters() {
 
 // ================= RENDER TABLE ROWS =================
 function renderComplaintTableRow(c, showAdminResponse = false) {
+    const targetId = (c.id !== undefined && c.id !== null) ? c.id : c.complaintId;
     const formattedDate = new Date(c.createdAt).toLocaleDateString() + ' ' + new Date(c.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
     const badgeClass = `badge badge-${c.status.toLowerCase()}`;
     
     return `
         <tr>
-            <td><strong>${c.complaintId}</strong></td>
+            <td><strong>${c.complaintId || targetId}</strong></td>
             <td>${escapeHtml(c.categoryName)}</td>
             <td>${escapeHtml(c.issueName)}</td>
             <td>${formattedDate}</td>
             <td><span class="${badgeClass}"><i class="fa-solid fa-circle"></i> ${c.statusDisplayName}</span></td>
             ${showAdminResponse ? `<td>${c.adminResponse ? escapeHtml(c.adminResponse) : '<span class="text-muted">None</span>'}</td>` : ''}
             <td>
-                <button class="btn btn-sm btn-outline-primary" onclick="viewComplaintDetails(${c.id})">
+                <button class="btn btn-sm btn-outline-primary" onclick="viewComplaintDetails('${targetId}')">
                     <i class="fa-solid fa-eye"></i> View
                 </button>
-                <button class="btn btn-sm btn-outline-danger" onclick="openDeleteConfirmModal(${c.id}, '${c.complaintId}')">
+                <button class="btn btn-sm btn-outline-danger" onclick="openDeleteConfirmModal('${targetId}', '${c.complaintId || targetId}')">
                     <i class="fa-solid fa-trash"></i> Delete
                 </button>
             </td>
@@ -983,12 +1004,13 @@ function renderComplaintTableRow(c, showAdminResponse = false) {
 }
 
 function renderAdminComplaintTableRow(c) {
+    const targetId = (c.id !== undefined && c.id !== null) ? c.id : c.complaintId;
     const formattedDate = new Date(c.createdAt).toLocaleDateString() + ' ' + new Date(c.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
     const badgeClass = `badge badge-${c.status.toLowerCase()}`;
 
     return `
         <tr>
-            <td><strong>${c.complaintId}</strong></td>
+            <td><strong>${c.complaintId || targetId}</strong></td>
             <td>
                 <div><strong>${escapeHtml(c.studentName)}</strong></div>
                 <div class="text-muted small">${escapeHtml(c.studentId)} • ${escapeHtml(c.department)}</div>
@@ -999,13 +1021,13 @@ function renderAdminComplaintTableRow(c) {
             <td><span class="${badgeClass}"><i class="fa-solid fa-circle"></i> ${c.statusDisplayName}</span></td>
             <td>
                 <div class="btn-group gap-1">
-                    <button class="btn btn-sm btn-outline-primary" onclick="viewComplaintDetails(${c.id})" title="View Details">
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewComplaintDetails('${targetId}')" title="View Details">
                         <i class="fa-solid fa-eye"></i> View
                     </button>
-                    <button class="btn btn-sm btn-warning text-dark font-weight-bold" onclick="openQuickUpdateModal(${c.id})" title="Update Status">
+                    <button class="btn btn-sm btn-warning text-dark font-weight-bold" onclick="openQuickUpdateModal('${targetId}')" title="Update Status">
                         <i class="fa-solid fa-pen-to-square"></i> Update Status
                     </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="openDeleteConfirmModal(${c.id}, '${c.complaintId}')" title="Delete">
+                    <button class="btn btn-sm btn-outline-danger" onclick="openDeleteConfirmModal('${targetId}', '${c.complaintId || targetId}')" title="Delete">
                         <i class="fa-solid fa-trash"></i> Delete
                     </button>
                 </div>
