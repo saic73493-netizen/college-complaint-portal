@@ -791,17 +791,19 @@
         <div class="modal-dialog modal-sm">
             <div class="modal-content">
                 <div class="modal-header bg-danger text-white">
-                    <h3 class="modal-title"><i class="fa-solid fa-triangle-exclamation"></i> Confirm Deletion</h3>
+                    <h3 class="modal-title text-white"><i class="fa-solid fa-triangle-exclamation"></i> Confirm Deletion</h3>
                     <button class="modal-close text-white" onclick="closeModal('modal-delete-confirm')">&times;</button>
                 </div>
                 <div class="modal-body text-center py-4">
-                    <p>Are you sure you want to delete complaint <strong id="delete-target-id">CMP10001</strong>?</p>
-                    <p class="text-muted small">This complaint will be removed from active lists.</p>
+                    <p class="mb-2" style="font-size: 1.1rem;">Are you sure you want to delete complaint <strong id="delete-target-id" class="text-danger">CMP10001</strong>?</p>
+                    <p class="text-muted small">This action will remove the complaint from active dashboard views.</p>
                 </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-delete-confirm')">Cancel</button>
-                    <button type="button" class="btn btn-danger" onclick="executeDeleteComplaint()">
-                        <i class="fa-solid fa-trash-can"></i> Delete Complaint
+                <div class="modal-footer justify-content-center flex-wrap gap-2">
+                    <button type="button" class="btn btn-secondary px-3" onclick="closeModal('modal-delete-confirm')">
+                        <i class="fa-solid fa-xmark"></i> Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger font-weight-bold px-4" onclick="executeDeleteComplaint()">
+                        <i class="fa-solid fa-trash-can"></i> Yes, Delete Complaint
                     </button>
                 </div>
             </div>
